@@ -20,13 +20,13 @@
     <section class="intro" aria-labelledby="title">
       <div>
         <h1 id="title">指挥手成绩榜</h1>
-        <p>训练积分满分 100。赛果占 40 分，红方控制度占 40 分，来报答复率占 20 分。</p>
+        <p>按分区赛最终名次和小局胜率排名。</p>
       </div>
       <details class="how">
         <summary>怎样上榜？</summary>
         <ol>
-          <li>打开指挥训练器，打完一场比赛。</li>
-          <li>在赛后复盘选择提交成绩，训练器会填好比赛记录。</li>
+          <li>在训练器完成一个分区赛季，取得最终名次。</li>
+          <li>在赛季结算点上传，核对名字、胜率和本次排名。</li>
           <li>登录 GitHub，发布这条 Issue。回到成绩榜点「刷新」，就能查看本场记录。</li>
         </ol>
         <p class="self-report">成绩由指挥手自行上报，供队内练习交流。</p>
@@ -35,18 +35,18 @@
     <section class="board" aria-label="成绩">
       <div class="board-head">
         <div class="switch" role="group" aria-label="成绩视图">
-          <button id="best" type="button" aria-pressed="true">每人最高分</button>
-          <button id="all" type="button" aria-pressed="false">所有成绩</button>
+          <button id="best" type="button" aria-pressed="true">个人最佳</button>
+          <button id="all" type="button" aria-pressed="false">全部赛季</button>
         </div>
         <p id="counts" class="counts"></p>
       </div>
       <table id="scores" hidden>
-        <caption class="sr-only" id="caption">每人最高分</caption>
+        <caption class="sr-only" id="caption">个人最佳</caption>
         <thead><tr>
           <th scope="col" class="rank" id="ordinal">排名</th>
-          <th scope="col" class="account">GitHub 账号</th>
-          <th scope="col" class="score">训练积分</th>
-          <th scope="col" class="when">提交时间</th>
+          <th scope="col" class="account">指挥手</th>
+          <th scope="col" class="score">小局胜率</th>
+          <th scope="col" class="placing">本次分区排名</th>
           <th scope="col" class="record">记录</th>
         </tr></thead>
         <tbody id="rows"></tbody>
@@ -57,7 +57,7 @@
         <button id="retry" type="button" hidden>重新读取</button>
       </div>
       <div class="board-foot">
-        <span id="ordering">同分并列，先提交的记录排在前面。</span>
+        <span id="ordering">分区名次优先，同名次比小局胜率。</span>
         <div class="sync">
           <span id="updated" role="status" aria-live="polite"></span>
           <button id="refresh" type="button" disabled>刷新</button>

@@ -7,7 +7,6 @@
     timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
     hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
   });
-  const results = { win: '胜', draw: '平', loss: '负' };
   const viewButtons = { best: element('best'), all: element('all') };
   let activeView = 'best';
   let snapshot = null;
@@ -32,12 +31,16 @@
     for (const entry of records) {
       const id = entry.login.toLowerCase();
       const previous = byLogin.get(id);
-      if (!previous || entry.score > previous.score ||
-          (entry.score === previous.score && bySubmission(entry, previous) < 0)) {
+      if (!previous || compareSeason(entry, previous) < 0 ||
+          (compareSeason(entry,previous)===0 && bySubmission(entry, previous)<0)) {
         byLogin.set(id, entry);
       }
     }
-    return [...byLogin.values()].sort((a, b) => b.score - a.score || bySubmission(a, b));
+    return [...byLogin.values()].sort((a,b)=>compareSeason(a,b)||bySubmission(a,b));
+  }
+
+  function compareSeason(a,b) {
+    return parseInt(a.rank,10)-parseInt(b.rank,10) || b.winRate-a.winRate;
   }
 
   function cell(row, name, value) {
@@ -60,21 +63,9 @@
     if (activeView === 'best' && rank === 1) row.className = 'first';
     cell(row, 'rank', rank);
     const account = cell(row, 'account');
-    link(account, 'https://github.com/' + encodeURIComponent(entry.login), entry.login);
-    const result = results[entry.result];
-    if (result) {
-      const label = document.createElement('small');
-      label.className = 'result';
-      label.textContent = result;
-      label.title = '本场赛果';
-      account.append(label);
-    }
-    cell(row, 'score', entry.score);
-    const time = document.createElement('time');
-    time.dateTime = entry.submittedAt;
-    time.title = '北京时间';
-    time.textContent = formatTime(entry.submittedAt);
-    cell(row, 'when').append(time);
+    account.textContent=entry.name;
+    cell(row, 'score', entry.winRate+'%');
+    cell(row, 'placing', '第 '+entry.rank+' 名');
     const number = issueNumber(entry.issue);
     const record = link(cell(row, 'record'), issuesUrl + '/' + number, '#' + number);
     record.setAttribute('aria-label', '查看 ' + entry.login + ' 的第 ' + number + ' 条 Issue 记录');
@@ -97,7 +88,7 @@
     element('caption').textContent = latestView;
     element('ordinal').textContent = isBest ? '排名' : '序号';
     element('ordering').textContent = isBest
-      ? '同分并列，先提交的记录排在前面。'
+      ? '先比本次分区名次，再比小局胜率。两项相同则并列。'
       : '按提交时间从新到旧排列。时间为北京时间。';
     element('refresh').disabled = loading;
     element('retry').disabled = loading;
@@ -111,7 +102,7 @@
 
     const best = bestByAccount(snapshot.records);
     const entries = isBest ? best : [...snapshot.records].sort((a, b) => bySubmission(b, a));
-    element('counts').textContent = best.length + ' 位指挥手 · ' + snapshot.records.length + ' 场';
+    element('counts').textContent = best.length + ' 位指挥手 · ' + snapshot.records.length + ' 次赛季';
     const statuses = [];
     if (failure) statuses.push('刷新失败，显示上次读取的成绩');
     else if (snapshot.cached) statuses.push('显示缓存成绩');
@@ -119,14 +110,14 @@
     element('updated').textContent = statuses.join(' · ');
     element('scores').hidden = entries.length === 0;
     if (entries.length === 0) {
-      showState('还没有成绩', '打完一场训练，在赛后复盘提交，就能留下第一条记录。');
+      showState('还没有赛季成绩', '完成一次分区赛季，提交最终名次即可上榜。');
       return;
     }
     element('state').hidden = true;
     let rank = 0;
     const body = document.createDocumentFragment();
     entries.forEach((entry, index) => {
-      if (!isBest || !index || entry.score !== entries[index - 1].score) rank = index + 1;
+      if (!isBest || !index || compareSeason(entry,entries[index-1])!==0) rank = index + 1;
       appendRow(body, entry, rank);
     });
     element('rows').replaceChildren(body);

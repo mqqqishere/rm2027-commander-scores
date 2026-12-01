@@ -2,13 +2,9 @@
   'use strict';
 
   const endpoint = 'https://api.github.com/repos/mqqqishere/rm2027-commander-scores/issues';
-  const cacheKey = 'rm2027-commander-scores:issues:v1';
+  const cacheKey = 'rm2027-commander-scores:seasons:v2';
   const ttl = 60 * 1000;
-  const receiptKeys = ['version', 'matchId', 'score', 'result', 'redControl', 'blueControl',
-    'seed', 'duration', 'answered', 'timedOut', 'direct', 'playedAt'];
-  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   const loginPattern = /^[a-z0-9][a-z0-9_-]{0,38}$/i;
-  const resultPoints = new Map([['win', 40], ['draw', 20], ['loss', 0]]);
   let lastSnapshot = null;
   let pending = null;
 
@@ -25,26 +21,12 @@
   }
 
   function validReceipt(receipt) {
-    if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt) ||
-        Object.keys(receipt).length !== receiptKeys.length ||
-        !receiptKeys.every(key => Object.hasOwn(receipt, key))) return false;
-    const { version, matchId, duration, seed, direct, result, score, answered, timedOut, redControl, blueControl, playedAt } = receipt;
-    if (version !== 1 || typeof matchId !== 'string' || !uuid.test(matchId) || !resultPoints.has(result) ||
-        !utcDate(playedAt, true) || !integer(seed, 0, 0xffffffff) || !integer(duration, 1, 420) ||
-        !integer(score, 0, 100) || !integer(direct, 0, 100000)) return false;
-    // Routine calls are spaced at least 25 match seconds apart. Red can launch
-    // at most four aircraft, each capable of producing an extra safety call.
-    const maxCalls = Math.ceil(duration / 25) + 4;
-    if (!integer(answered, 0, maxCalls) || !integer(timedOut, 0, maxCalls) || answered + timedOut > maxCalls) return false;
-    // Both sides share four control points per second. The submitted totals
-    // have been rounded independently, which can add one to their sum.
-    const maxControl = 4 * duration;
-    if (!integer(redControl, 0, maxControl) || !integer(blueControl, 0, maxControl) ||
-        redControl + blueControl > maxControl + 1) return false;
-    const controls = redControl + blueControl, calls = answered + timedOut;
-    const expected = Math.round(resultPoints.get(result) + 40 * (controls ? redControl / controls : 0.5) +
-      20 * (calls ? answered / calls : 0));
-    return score === expected;
+    if (!receipt || Object.keys(receipt).sort().join(',') !== 'name,rank,winRate') return false;
+    const {name,rank,winRate}=receipt;
+    return typeof name==='string' && name===name.trim() && name.length>0 && name.length<=32 &&
+      !/[\u0000-\u001f\u007f]/u.test(name) &&
+      (integer(rank,1,32) || ['5–8','9–16','17–32'].includes(rank)) &&
+      Number.isFinite(winRate) && winRate>=0 && winRate<=100 && Number(winRate.toFixed(2))===winRate;
   }
 
   function parseIssue(issue) {
@@ -60,7 +42,7 @@
     if (!body || body[0] !== issue.body) return null;
     let receipt;
     try { receipt = JSON.parse(body[1]); } catch { return null; }
-    if (!validReceipt(receipt) || issue.title !== '[Score] ' + receipt.matchId) return null;
+    if (!validReceipt(receipt) || issue.title !== '[赛季成绩]') return null;
     return { ...receipt, login: issue.user.login, submittedAt: issue.created_at, issue: issue.number };
   }
 
@@ -68,7 +50,7 @@
     records.sort((a, b) => Date.parse(a.submittedAt) - Date.parse(b.submittedAt) || a.issue - b.issue);
     const seen = new Set();
     return records.filter(record => {
-      const key = record.login.toLowerCase() + '/' + record.matchId;
+      const key = record.issue;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;

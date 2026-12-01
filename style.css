@@ -52,7 +52,7 @@ tbody tr:hover { background: #fafbf8; }
 .result { display: inline-block; margin-left: 7px; color: var(--sub); font-size: 12px; }
 .score { width: 14%; text-align: right; font-variant-numeric: tabular-nums; }
 td.score { color: var(--teal); font-size: 21px; font-weight: 750; }
-.when { width: 29%; padding-left: 28px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.placing { width: 29%; padding-left: 28px; color: var(--sub); font-variant-numeric: tabular-nums; }
 .record { width: 16%; text-align: right; padding-right: 24px; }
 .record a { text-decoration: none; font-variant-numeric: tabular-nums; }
 .first .rank { color: var(--teal); font-weight: 750; }
@@ -80,10 +80,11 @@ td.score { color: var(--teal); font-size: 21px; font-weight: 750; }
   thead tr, tbody tr { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(55px, auto); padding: 8px; }
   tbody tr + tr { border-top: 1px solid #e5eae7; }
   tbody tr + tr td { border: 0; }
-  .rank, .account, .score, .when, .record { width: auto; padding-left: 4px; padding-right: 4px; }
+  .rank, .account, .score, .placing, .record { width: auto; padding-left: 4px; padding-right: 4px; }
   td.score { font-size: 17px; }
-  thead .when, thead .record { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  td.when { grid-column: 2; font-size: 11px; }
+  thead .placing, thead .record { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  td.placing::before { content: '分区 · '; }
+  td.placing { grid-column: 2; font-size: 11px; }
   td.record { grid-column: 3; font-size: 12px; }
-  td.when, td.record { padding-top: 0; }
+  td.placing, td.record { padding-top: 0; }
 }
